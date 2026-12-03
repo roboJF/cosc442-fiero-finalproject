@@ -1,6 +1,7 @@
 package edu.towson.cosc442.halls7800.ui.audio;
 
 import edu.towson.cosc442.halls7800.engine.GamePhase;
+import edu.towson.cosc442.halls7800.engine.GameRules;
 import edu.towson.cosc442.halls7800.engine.GameSession;
 import edu.towson.cosc442.halls7800.ui.audio.Synth.Wave;
 import edu.towson.cosc442.halls7800.world.Zone;
@@ -81,6 +82,7 @@ public enum Tune {
             "A2:4 G#2:4 | A1:8",
             "........", 0.95),
 
+    KRIS_ATRIUM("/audio/my-castle-town.mid"),
     KRIS("/audio/field-of-hopes-and-dreams-shinkonetcavy.mid");
 
     private final int bpm;
@@ -131,11 +133,18 @@ public enum Tune {
      * @return the tune to play
      */
     public static Tune forSession(GameSession session) {
+        return forSession(session, false);
+    }
+
+    static Tune forSession(GameSession session, boolean kris) {
         if (session.phase() == GamePhase.VICTORY) {
             return VICTORY;
         }
         if (session.phase() == GamePhase.DEAD) {
             return DEFEAT;
+        }
+        if (kris) {
+            return session.depth() == GameRules.HUB_DEPTH ? KRIS_ATRIUM : KRIS;
         }
         if (session.isTutorial()) {
             return TUTORIAL;

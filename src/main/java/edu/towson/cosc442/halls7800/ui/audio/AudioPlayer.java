@@ -1,6 +1,7 @@
 package edu.towson.cosc442.halls7800.ui.audio;
 
 import edu.towson.cosc442.halls7800.engine.GameEvent;
+import edu.towson.cosc442.halls7800.engine.GameSession;
 import java.io.IOException;
 import java.net.URL;
 import java.util.EnumMap;
@@ -12,6 +13,7 @@ import javax.sound.midi.MidiUnavailableException;
 import javax.sound.midi.Receiver;
 import javax.sound.midi.Sequence;
 import javax.sound.midi.Sequencer;
+import javax.sound.midi.ShortMessage;
 import javax.sound.midi.Synthesizer;
 import javax.sound.midi.SysexMessage;
 import javax.sound.sampled.AudioFormat;
@@ -32,13 +34,15 @@ public class AudioPlayer {
     /** Overall loudness of the music (kept low so it stays in the background). */
     static final double MUSIC_GAIN = 0.3;
     private static final double MIDI_GAIN = 0.6;
+    // My Castle Town's MIDI note velocities are 9–19. Shift them into the audible range.
+    private static final int CASTLE_TOWN_VELOCITY_BOOST = 108;
     /** Overall loudness of the sound effects. */
     static final double SFX_GAIN = 0.8;
 
     private static final String PREF_MUSIC = "music";
     private static final String PREF_SFX = "sfx";
 
-    private final Preferences prefs = Preferences.userRoot().node("edu/towson/cosc442/halls7800");
+    private final Preferences prefs;
     private final Map<Tune, Clip> tuneClips = new EnumMap<>(Tune.class);
     private final Map<Sound, Clip> soundClips = new EnumMap<>(Sound.class);
     private boolean available = true;
@@ -47,17 +51,25 @@ public class AudioPlayer {
     private Tune current;
     private Sequencer sequencer;
     private Synthesizer midiSynth;
+    private Tune loadedMidi;
+    private boolean midiNeedsRewind;
     private boolean midiUnavailable;
 
     /** Creates the player, reading the saved music and sound settings. */
     public AudioPlayer() {
-        musicOn = prefs.getBoolean(PREF_MUSIC, true);
-        sfxOn = prefs.getBoolean(PREF_SFX, true);
+        this(Preferences.userRoot().node("edu/towson/cosc442/halls7800"), null);
         try {
             AudioSystem.getClip().close();
         } catch (Exception | LinkageError e) {
             available = false;
         }
+    }
+
+    AudioPlayer(Preferences prefs, Sequencer sequencer) {
+        this.prefs = prefs;
+        this.sequencer = sequencer;
+        musicOn = prefs.getBoolean(PREF_MUSIC, true);
+        sfxOn = prefs.getBoolean(PREF_SFX, true);
     }
 
     /**
@@ -72,7 +84,18 @@ public class AudioPlayer {
         }
         stopMusic();
         current = tune;
+        midiNeedsRewind = true;
         startCurrent();
+    }
+
+    /**
+     * Updates the current tune for a game screen. Playback restarts when the selected tune changes.
+     *
+     * @param session the game being displayed
+     * @param kris whether the Kris easter egg is active
+     */
+    public void playSessionMusic(GameSession session, boolean kris) {
+        playMusic(Tune.forSession(session, kris));
     }
 
     private void startCurrent() {
@@ -119,7 +142,13 @@ public class AudioPlayer {
             if (sequencer == null) {
                 openMidi();
             }
-            sequencer.setTickPosition(0);
+            if (loadedMidi != current) {
+                loadMidi();
+            }
+            if (midiNeedsRewind) {
+                sequencer.setTickPosition(0);
+                midiNeedsRewind = false;
+            }
             sequencer.start();
         } catch (IOException | InvalidMidiDataException | MidiUnavailableException | RuntimeException | LinkageError e) {
             closeMidi();
@@ -127,12 +156,7 @@ public class AudioPlayer {
         }
     }
 
-    private void openMidi() throws IOException, InvalidMidiDataException, MidiUnavailableException {
-        URL resource = AudioPlayer.class.getResource(current.midiResource());
-        if (resource == null) {
-            throw new IOException("Missing MIDI resource " + current.midiResource());
-        }
-        Sequence sequence = MidiSystem.getSequence(resource);
+    private void openMidi() throws InvalidMidiDataException, MidiUnavailableException {
         sequencer = MidiSystem.getSequencer(false);
         sequencer.open();
         midiSynth = MidiSystem.getSynthesizer();
@@ -143,8 +167,32 @@ public class AudioPlayer {
         int volume = (int) Math.round(MIDI_GAIN * 0x3fff);
         byte[] masterVolume = {0x7f, 0x7f, 0x04, 0x01, (byte) (volume & 0x7f), (byte) (volume >> 7), (byte) 0xf7};
         output.send(new SysexMessage(SysexMessage.SYSTEM_EXCLUSIVE, masterVolume, masterVolume.length), -1);
+    }
+
+    private void loadMidi() throws IOException, InvalidMidiDataException {
+        URL resource = AudioPlayer.class.getResource(current.midiResource());
+        if (resource == null) {
+            throw new IOException("Missing MIDI resource " + current.midiResource());
+        }
+        Sequence sequence = MidiSystem.getSequence(resource);
+        if (current == Tune.KRIS_ATRIUM) {
+            boostCastleTownNotes(sequence);
+        }
         sequencer.setSequence(sequence);
-        sequencer.setLoopCount(Sequencer.LOOP_CONTINUOUSLY);
+        sequencer.setLoopCount(current.loops() ? Sequencer.LOOP_CONTINUOUSLY : 0);
+        loadedMidi = current;
+    }
+
+    private static void boostCastleTownNotes(Sequence sequence) throws InvalidMidiDataException {
+        for (var track : sequence.getTracks()) {
+            for (int i = 0; i < track.size(); i++) {
+                if (track.get(i).getMessage() instanceof ShortMessage note
+                        && note.getCommand() == ShortMessage.NOTE_ON && note.getData2() > 0) {
+                    int velocity = Math.min(127, note.getData2() + CASTLE_TOWN_VELOCITY_BOOST);
+                    note.setMessage(ShortMessage.NOTE_ON, note.getChannel(), note.getData1(), velocity);
+                }
+            }
+        }
     }
 
     private void closeMidi() {
@@ -156,6 +204,7 @@ public class AudioPlayer {
             midiSynth.close();
             midiSynth = null;
         }
+        loadedMidi = null;
     }
 
     /**

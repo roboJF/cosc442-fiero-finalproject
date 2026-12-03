@@ -7,7 +7,6 @@ import edu.towson.cosc442.halls7800.entity.Monster;
 import edu.towson.cosc442.halls7800.engine.DropCommand;
 import edu.towson.cosc442.halls7800.engine.Examiner;
 import edu.towson.cosc442.halls7800.ui.audio.AudioPlayer;
-import edu.towson.cosc442.halls7800.ui.audio.Tune;
 import edu.towson.cosc442.halls7800.world.Direction;
 import edu.towson.cosc442.halls7800.world.Terrain;
 import edu.towson.cosc442.halls7800.engine.ThrowCommand;
@@ -299,7 +298,7 @@ public final class GameView extends BorderPane implements Screen {
 
     /** Redraws the whole screen from the current game state. */
     public void refresh() {
-        audio.playMusic(kris && session.phase() == GamePhase.PLAYING ? Tune.KRIS : Tune.forSession(session));
+        audio.playSessionMusic(session, kris);
         soundLabel.setText(!audio.isAvailable() ? "No audio device found"
                 : "Music " + (audio.isMusicOn() ? "on" : "off") + " (M)   Sound " + (audio.isSoundOn() ? "on" : "off") + " (N)");
         FloorView floor = session.currentFloor();
