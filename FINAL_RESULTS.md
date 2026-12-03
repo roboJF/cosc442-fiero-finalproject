@@ -1,10 +1,10 @@
 # Halls of 7800 Final Quality Results
 
-Updated November 30, 2026, after expanding the test suite from the November 22 review of commit `7226dda`. The [original quality baseline](BASELINE.md) reviewed commit `2a9a375` on November 17. The two November coverage reviews ran on Windows with JDK 24.0.2 targeting Java 17.
+The November 30 review followed the test expansion from commit `7226dda` to `afb2af7`. The [original quality baseline](BASELINE.md) reviewed starter commit `2a9a375` on November 17. The local reviews ran on Windows with JDK 24 targeting Java 17. The archived GitHub Actions reports add measurements from the first successful quality run and the run for the expanded suite.
 
 ## Test and coverage results
 
-| Metric | Original baseline | November 22 headless | November 30 headless | Gain since November 22 |
+| Metric | Original Windows baseline (`2a9a375`) | November 22 headless | November 30 headless | Gain since November 22 |
 | --- | ---: | ---: | ---: | ---: |
 | Passing JUnit cases | 14 | 106 | 192 | +86 |
 | JaCoCo line coverage | 30.5% (1,846/6,056) | 54.69% (3,451/6,310) | **75.78% (4,782/6,310)** | +21.09 percentage points |
@@ -19,6 +19,14 @@ Overall headless coverage gained 45.3 percentage points for lines and 49.2 perce
 | Engine | 30.6% | 58.78% | 88.44% |
 | Persistence | 19.9% | 34.55% | 95.12% |
 | Quests | 17.8% | 47.47% | 88.55% |
+
+The first successful Ubuntu run at `fc4e66d` measured the starter source and tests. The final Ubuntu run at `afb2af7` included the JavaFX smoke test. The Windows headless table above provides the comparison with matching smoke test settings. [First successful quality run] · [Final quality run]
+
+| Metric | First CI run, headless (`fc4e66d`) | Final CI run, JavaFX enabled (`afb2af7`) |
+| --- | ---: | ---: |
+| Passing JUnit cases | 14 | 193 |
+| JaCoCo line coverage | 30.50% (1,847/6,056) | 81.19% (5,123/6,310) |
+| JaCoCo branch coverage | 20.60% (665/3,228) | 72.53% (2,429/3,349) |
 
 ## November 30 regression tests
 
@@ -45,12 +53,20 @@ Overall headless coverage gained 45.3 percentage points for lines and 49.2 perce
 
 ## Mutation testing and static analysis
 
-PIT and SpotBugs were outside the scope of the original baseline. Both now produce reports during the quality build. JaCoCo coverage is the enforced quality threshold.
+The first successful GitHub Actions run provides the earliest PIT and SpotBugs measurements. PIT counts timeouts and memory errors as detections in its reported mutation score. The JavaFX smoke test runs in Surefire and is excluded from PIT. JaCoCo coverage is the enforced quality threshold. [First successful quality run] · [Final quality run]
 
-| Tool | November 30 findings |
-| --- | --- |
-| PIT | Tests killed 2,235 of 5,363 mutations, up from 1,493 on November 22. The number of mutations without coverage fell from 3,026 to 1,951, and 1,147 survived in the new run. PIT counts 25 timeouts and 5 memory errors as detections, bringing its reported score from 28% to 42% (2,265/5,363). The JavaFX smoke test runs in Surefire and is excluded from PIT. [Mutation report](target/pit-reports/index.html) |
-| SpotBugs | The count remains at 16 findings. Twelve concern exposed mutable state, including session and player objects. Four flag constructors that can throw. [SpotBugs XML](target/spotbugsXml.xml) · [SARIF](target/spotbugs.sarif) |
+| Metric | First CI run (`fc4e66d`) | November 30 local run | Final CI run (`afb2af7`) |
+| --- | ---: | ---: | ---: |
+| PIT reported mutation score | 9% (442/5,196) | 42% (2,265/5,363) | 42% (2,262/5,360) |
+| Mutations killed by tests | 434 | 2,235 | 2,232 |
+| Mutations that survived | 673 | 1,147 | 1,147 |
+| Mutations without coverage | 4,081 | 1,951 | 1,951 |
+| Mutation timeouts | 8 | 25 | 30 |
+| Mutation memory errors | 0 | 5 | 0 |
+| SpotBugs findings | 48 | 16 | 16 |
+| SpotBugs findings involving exposed mutable state | 18 | 12 | 12 |
+
+The November 22 local review reported a 28% mutation score, with 1,493 mutations killed by tests. Of the 16 remaining SpotBugs findings, 12 concern exposed mutable state and four flag constructors that can throw. [Local mutation report](target/pit-reports/index.html) · [Local SpotBugs report](target/spotbugsXml.xml)
 
 ## Remaining weaknesses
 
@@ -64,7 +80,7 @@ PIT and SpotBugs were outside the scope of the original baseline. Both now produ
 
 - `.\mvnw.cmd -B clean test` established the matching headless measurements. A second clean headless build with `-Pquality "-DskipPitest=true" "-Dspotbugs.skip=true"` passed the raised JaCoCo gates.
 - The full desktop quality build passed with `.\mvnw.cmd -B clean verify -Pquality "-Dhalls7800.javafxSmoke=true" "-Dthreads=4"`. It ran outside the sandbox so JavaFX could access Windows preferences and PIT could initialize. [JUnit reports](target/surefire-reports/)
-- Hosted execution on Ubuntu with Temurin 17 and the GitHub SARIF upload remain unverified in this review. [Quality workflow](.github/workflows/quality.yml)
+- The hosted build for `afb2af7` passed on Ubuntu with Temurin 17, published the quality reports, and completed the SARIF upload. [Final quality run]
 
 [Tests]: src/test/java/edu/towson/cosc442/halls7800
 [ReplayRunnerTest]: src/test/java/edu/towson/cosc442/halls7800/persist/ReplayRunnerTest.java
@@ -92,3 +108,5 @@ PIT and SpotBugs were outside the scope of the original baseline. Both now produ
 [GameSession]: src/main/java/edu/towson/cosc442/halls7800/engine/GameSession.java
 [Player]: src/main/java/edu/towson/cosc442/halls7800/entity/Player.java
 [FloorValidator]: src/main/java/edu/towson/cosc442/halls7800/gen/FloorValidator.java
+[First successful quality run]: https://github.com/roboJF/cosc442-fiero-finalproject/actions/runs/44175301477
+[Final quality run]: https://github.com/roboJF/cosc442-fiero-finalproject/actions/runs/46776632632

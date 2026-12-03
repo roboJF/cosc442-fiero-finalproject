@@ -1,6 +1,6 @@
 # Halls of 7800 Quality Baseline
 
-Reviewed commit `2a9a375` on November 17, 2026. The build and headless checks ran on Windows with JDK 24, targeting Java 17. JavaFX play, PIT mutation testing, and SpotBugs were outside this review.
+The November 17, 2026 local review measured starter commit `2a9a375` on Windows with JDK 24, targeting Java 17. The first successful GitHub Actions quality run measured commit `fc4e66d` on Ubuntu with Temurin 17. The game source and test suite were identical at both commits. Both measurements were headless. [First successful quality run]
 
 ## Code quality
 
@@ -9,9 +9,38 @@ Reviewed commit `2a9a375` on November 17, 2026. The build and headless checks ra
 
 ## Test coverage
 
-- `.\mvnw.cmd -B clean test` passed all **14 tests** with zero failures or skips. JaCoCo measured **30.5% line coverage** (1,846 of 6,056) and **20.6% branch coverage** (665 of 3,228). [Local JaCoCo report](target/site/jacoco/index.html)
-- Line coverage reaches **72.3%** in `world` and **51.2%** in `gen`, then drops to **30.6%** in `engine`, **19.9%** in `persist`, and **17.8%** in `quest`. `Shop`, `SaveStore`, `StairsCommand`, `BossAi`, and the application and UI packages have zero line coverage.
+| Metric | Original Windows review (`2a9a375`) | First GitHub Actions quality run (`fc4e66d`) |
+| --- | ---: | ---: |
+| Passing JUnit cases | 14 | 14 |
+| JUnit failures, errors, and skips | 0 | 0 |
+| JaCoCo line coverage | 30.5% (1,846/6,056) | 30.50% (1,847/6,056) |
+| JaCoCo branch coverage | 20.6% (665/3,228) | 20.60% (665/3,228) |
+
+| Package | Original Windows line coverage |
+| --- | ---: |
+| Dungeon generation | 51.2% |
+| World and terrain | 72.3% |
+| Engine | 30.6% |
+| Persistence | 19.9% |
+| Quests | 17.8% |
+
+- `Shop`, `SaveStore`, `StairsCommand`, `BossAi`, and the application and UI packages have zero line coverage.
 - Generation testing compares one seed at one depth. The replay test checks turn, position, and rendered map after basic commands. [Tests](src/test/java/edu/towson/cosc442/halls7800)
+
+## Mutation testing and static analysis
+
+The earliest PIT and SpotBugs measurements come from the archived reports for `fc4e66d`. PIT counts the eight timeouts as detections in its reported mutation score. [First successful quality run]
+
+| Metric | First GitHub Actions quality run (`fc4e66d`) |
+| --- | ---: |
+| PIT reported mutation score | 9% (442 detections/5,196 mutations) |
+| Mutations killed by tests | 434 |
+| Mutations that survived | 673 |
+| Mutations without coverage | 4,081 |
+| Mutation timeouts | 8 |
+| Mutation memory errors | 0 |
+| SpotBugs findings | 48 |
+| SpotBugs findings involving exposed mutable state | 18 |
 
 ## Weaknesses and risks
 
@@ -38,3 +67,4 @@ Headless checks reproduced the failure paths in [BUGS.md](BUGS.md).
 [Traps]: src/main/java/edu/towson/cosc442/halls7800/engine/Traps.java
 [ReplayRunner]: src/main/java/edu/towson/cosc442/halls7800/persist/ReplayRunner.java
 [DungeonGenerator]: src/main/java/edu/towson/cosc442/halls7800/gen/DungeonGenerator.java
+[First successful quality run]: https://github.com/roboJF/cosc442-fiero-finalproject/actions/runs/44175301477
