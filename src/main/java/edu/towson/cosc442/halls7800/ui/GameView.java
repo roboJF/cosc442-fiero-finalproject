@@ -419,7 +419,7 @@ public final class GameView extends BorderPane implements Screen {
             }
         }
         TileRenderer.drawPlayer(g, (player.x() - originX) * tile, (player.y() - originY) * tile, tile,
-                kris);
+                TileRenderer.PlayerPalette.forPlayer(kris, floor.depth()));
         if (lookCursor != null) {
             g.setStroke(Color.web("#f2c14e"));
             g.setLineWidth(2);

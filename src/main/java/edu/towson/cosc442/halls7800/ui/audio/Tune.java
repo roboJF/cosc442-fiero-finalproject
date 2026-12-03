@@ -136,6 +136,11 @@ public enum Tune {
         return forSession(session, false);
     }
 
+    /** Returns the Kris floor theme for a dungeon depth, including the Atrium at depth zero. */
+    public static Tune forKrisDepth(int depth) {
+        return depth == GameRules.HUB_DEPTH ? KRIS_ATRIUM : KRIS;
+    }
+
     static Tune forSession(GameSession session, boolean kris) {
         if (session.phase() == GamePhase.VICTORY) {
             return VICTORY;
@@ -144,7 +149,7 @@ public enum Tune {
             return DEFEAT;
         }
         if (kris) {
-            return session.depth() == GameRules.HUB_DEPTH ? KRIS_ATRIUM : KRIS;
+            return forKrisDepth(session.depth());
         }
         if (session.isTutorial()) {
             return TUTORIAL;

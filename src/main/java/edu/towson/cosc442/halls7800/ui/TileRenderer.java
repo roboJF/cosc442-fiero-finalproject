@@ -4,6 +4,7 @@ import edu.towson.cosc442.halls7800.entity.Companion;
 import edu.towson.cosc442.halls7800.entity.Monster;
 import edu.towson.cosc442.halls7800.entity.Npc;
 import edu.towson.cosc442.halls7800.item.ItemCategory;
+import edu.towson.cosc442.halls7800.ui.audio.Tune;
 import edu.towson.cosc442.halls7800.world.Terrain;
 import edu.towson.cosc442.halls7800.world.Trap;
 import edu.towson.cosc442.halls7800.world.Zone;
@@ -40,10 +41,7 @@ final class TileRenderer {
     private static final Color STONE_DARK = Color.web("#5a5866");
     private static final Color TU_GOLD = Color.web("#f2c14e");
     private static final Color TU_BLACK = Color.web("#1a1a1f");
-    private static final Color KRIS_SHIRT = Color.web("#b5e61d");
-    private static final Color KRIS_SKIN = Color.web("#ffc90e");
-    private static final Color KRIS_HAIR = Color.web("#3d120e");
-    private static final Color KRIS_STRIPE = Color.web("#fff200");
+    private static final Color KRIS_NAVY = Color.web("#0b0b3b");
 
     // Floor and wall colors change with the zone; see usePalette.
     private static Color floorColor = Color.web("#2b2a33");
@@ -279,26 +277,67 @@ final class TileRenderer {
 
     // ----- creatures -----
 
+    enum PlayerPalette {
+        STANDARD(TU_GOLD, TU_BLACK, TU_GOLD, Color.web("#e9c49c"), TU_BLACK, Color.web("#2a1e05")),
+        KRIS_ATRIUM(Color.web("#3d120e"), Color.web("#b5e61d"), Color.web("#fff200"),
+                Color.web("#ffc90e"), Color.web("#3d120e"), Color.web("#3d120e")),
+        KRIS_DARK_WORLD(KRIS_NAVY, Color.web("#c7e3f2"), Color.web("#eb0095"),
+                Color.web("#75fbed"), KRIS_NAVY, KRIS_NAVY);
+
+        private final Color cloak;
+        private final Color tunic;
+        private final Color accent;
+        private final Color skin;
+        private final Color hair;
+        private final Color outline;
+
+        PlayerPalette(Color cloak, Color tunic, Color accent, Color skin, Color hair, Color outline) {
+            this.cloak = cloak;
+            this.tunic = tunic;
+            this.accent = accent;
+            this.skin = skin;
+            this.hair = hair;
+            this.outline = outline;
+        }
+
+        static PlayerPalette forPlayer(boolean kris, int depth) {
+            if (!kris) {
+                return STANDARD;
+            }
+            return Tune.forKrisDepth(depth) == Tune.KRIS ? KRIS_DARK_WORLD : KRIS_ATRIUM;
+        }
+    }
+
     /** Draws the player: a small adventurer in TU black and gold. */
     static void drawPlayer(GraphicsContext g, double x, double y, double s) {
-        drawPlayer(g, x, y, s, false);
+        drawPlayer(g, x, y, s, PlayerPalette.STANDARD);
     }
 
     /** Draws the same player model with the selected palette. */
-    static void drawPlayer(GraphicsContext g, double x, double y, double s, boolean kris) {
+    static void drawPlayer(GraphicsContext g, double x, double y, double s, PlayerPalette palette) {
         shadow(g, x, y, s);
-        g.setFill(kris ? KRIS_HAIR : TU_GOLD);
+        g.setFill(palette.cloak);
         g.fillPolygon(new double[] {x + s * 0.28, x + s * 0.72, x + s * 0.8, x + s * 0.2},
                 new double[] {y + s * 0.38, y + s * 0.38, y + s * 0.86, y + s * 0.86}, 4);
-        g.setFill(kris ? KRIS_SHIRT : TU_BLACK);
+        g.setFill(palette.tunic);
         g.fillRoundRect(x + s * 0.33, y + s * 0.4, s * 0.34, s * 0.42, s * 0.12, s * 0.12);
-        g.setFill(kris ? KRIS_STRIPE : TU_GOLD);
-        g.fillRect(x + s * 0.33, y + s * (kris ? 0.50 : 0.56), s * 0.34, s * (kris ? 0.18 : 0.06));
-        g.setFill(kris ? KRIS_SKIN : Color.web("#e9c49c"));
+        g.setFill(palette.accent);
+        if (palette == PlayerPalette.KRIS_DARK_WORLD) {
+            // The scarf drapes over the left shoulder and tapers down the cloak.
+            g.fillPolygon(
+                    new double[] {x + s * 0.31, x + s * 0.60, x + s * 0.55, x + s * 0.42,
+                            x + s * 0.28, x + s * 0.28},
+                    new double[] {y + s * 0.42, y + s * 0.41, y + s * 0.50, y + s * 0.59,
+                            y + s * 0.70, y + s * 0.59}, 6);
+        } else {
+            boolean atrium = palette == PlayerPalette.KRIS_ATRIUM;
+            g.fillRect(x + s * 0.33, y + s * (atrium ? 0.50 : 0.56), s * 0.34, s * (atrium ? 0.18 : 0.06));
+        }
+        g.setFill(palette.skin);
         g.fillOval(x + s * 0.35, y + s * 0.12, s * 0.3, s * 0.3);
-        g.setFill(kris ? KRIS_HAIR : TU_BLACK);
+        g.setFill(palette.hair);
         g.fillArc(x + s * 0.33, y + s * 0.08, s * 0.34, s * 0.26, 0, 180, ArcType.ROUND);
-        g.setStroke(kris ? KRIS_HAIR : Color.web("#2a1e05"));
+        g.setStroke(palette.outline);
         g.setLineWidth(1);
         g.strokeOval(x + s * 0.35, y + s * 0.12, s * 0.3, s * 0.3);
     }
