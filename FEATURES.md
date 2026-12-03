@@ -91,6 +91,6 @@ dungeons.
 - Look mode (`L`) shows the remaining charges or says the altar is dormant. Ordinary drops and
   drops with insufficient charges use no power. The Atrium and Sanctum altars have no shrine
   powers.
-- Each altar keeps its own charge count across floor visits. Version 4 saves reconstruct charges
-  and identification from recorded drops. Versions 1–3 retain their original drop behavior.
+- Each altar keeps its own charge count across floor visits. Saves in versions 4 and later
+  reconstruct charges and identification from recorded drops. Versions 1–3 retain their original drop behavior.
   Shrine powers use the existing altar tiles and require no generation changes or random rolls.

@@ -1,5 +1,6 @@
 package edu.towson.cosc442.halls7800.gen;
 
+import edu.towson.cosc442.halls7800.engine.ActionRules;
 import edu.towson.cosc442.halls7800.engine.Difficulty;
 import edu.towson.cosc442.halls7800.engine.FloorContents;
 import edu.towson.cosc442.halls7800.engine.FloorSource;
@@ -23,7 +24,7 @@ public class ProceduralFloorSource implements FloorSource {
 
     private final long runSeed;
     private final Difficulty difficulty;
-    private final DungeonGenerator generator = new DungeonGenerator();
+    private final DungeonGenerator generator;
     private final MonsterPopulator populator = new MonsterPopulator();
     private final LootPlacer lootPlacer = new LootPlacer();
     private final TrapPlacer trapPlacer = new TrapPlacer();
@@ -40,8 +41,13 @@ public class ProceduralFloorSource implements FloorSource {
      * @param difficulty adjusts monster numbers and toughness
      */
     public ProceduralFloorSource(long runSeed, Difficulty difficulty) {
+        this(runSeed, difficulty, ActionRules.CURRENT);
+    }
+
+    ProceduralFloorSource(long runSeed, Difficulty difficulty, ActionRules rules) {
         this.runSeed = runSeed;
         this.difficulty = difficulty;
+        this.generator = new DungeonGenerator(rules);
     }
 
     @Override

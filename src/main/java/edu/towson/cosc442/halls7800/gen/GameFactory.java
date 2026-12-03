@@ -48,7 +48,7 @@ public final class GameFactory {
      * @return a new session, positioned in the Atrium
      */
     public static GameSession newGame(long seed, String playerName, Difficulty difficulty, ActionRules rules) {
-        return new GameSession(seed, new ProceduralFloorSource(seed, difficulty), playerName, difficulty, rules);
+        return new GameSession(seed, new ProceduralFloorSource(seed, difficulty, rules), playerName, difficulty, rules);
     }
 
     /**

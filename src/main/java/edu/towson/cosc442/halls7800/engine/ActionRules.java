@@ -12,7 +12,9 @@ public enum ActionRules {
     /** Version 3 introduced the shop, quest and shield fixes. */
     VERSION_3(3),
     /** Version 4 adds shrine altars. */
-    CURRENT(4);
+    VERSION_4(4),
+    /** Version 5 expands fallback floors. */
+    CURRENT(5);
 
     private final int recordVersion;
 
@@ -47,6 +49,11 @@ public enum ActionRules {
     /** @return whether drops on shrine altars can identify or cleanse items */
     boolean usesShrineAltars() {
         return recordVersion >= 4;
+    }
+
+    /** @return whether generation uses the larger fallback layout */
+    public boolean usesExpandedFallback() {
+        return recordVersion >= 5;
     }
 
     /** @return whether a stun allows the creature to act at the start of the turn */

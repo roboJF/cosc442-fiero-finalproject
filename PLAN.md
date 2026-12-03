@@ -18,7 +18,7 @@ New runs decide whether a creature can act before its stun timer ticks. Typed an
 
 ## 3. Expand regression coverage across systems (Completed)
 
-The suite grew from 43 to 62 test cases. The new tests use fixed maps and scripted combat rolls, and check that stairs, guardians, requirements pages, and vault keys stay reachable across 432 generated floors. Direct fallback tests cover connectivity, borders, optional stairs, and progression. The fallback layouts still fall below the usual open-tile minimum. [Quality baseline](BASELINE.md#test-coverage) · [DungeonGenerator]
+The suite grew from 43 to 62 test cases. The new tests use fixed maps and scripted combat rolls, and check that stairs, guardians, requirements pages, and vault keys stay reachable across 432 generated floors. Direct fallback tests covered connectivity, borders, optional stairs, and progression. A separate probe found that the original fallback fell below the open-tile minimum. Version 5 addressed that shortfall with a larger layout. [Quality baseline](BASELINE.md#test-coverage) · [Fallback floor fix](FINAL_RESULTS.md#fallback-floor-fix) · [DungeonGenerator]
 
 - GitHub Actions enables the JavaFX smoke test under Xvfb. It checks that a player can start a run, save to a temporary directory, continue from the title screen, and save again with both actions recorded. [Quality workflow](.github/workflows/quality.yml)
 - JaCoCo line coverage rose from 46.53% to 57.99% and branch coverage rose from 37.74% to 46.43% with the smoke test enabled. Headless coverage reached 47.88% of lines and 40.66% of branches. This work raised the CI minimums to 45% line and 38% branch coverage.

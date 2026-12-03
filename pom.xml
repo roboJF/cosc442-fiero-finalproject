@@ -125,8 +125,8 @@
             <id>quality</id>
             <properties>
                 <!-- Base these minimums on headless test coverage. -->
-                <quality.coverage.line.minimum>75%</quality.coverage.line.minimum>
-                <quality.coverage.branch.minimum>69%</quality.coverage.branch.minimum>
+                <quality.coverage.line.minimum>75.5%</quality.coverage.line.minimum>
+                <quality.coverage.branch.minimum>69.5%</quality.coverage.branch.minimum>
             </properties>
             <build>
                 <plugins>

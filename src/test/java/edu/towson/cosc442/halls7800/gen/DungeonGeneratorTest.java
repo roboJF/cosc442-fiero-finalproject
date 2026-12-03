@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import edu.towson.cosc442.halls7800.engine.ActionRules;
 import edu.towson.cosc442.halls7800.engine.AsciiRenderer;
 import edu.towson.cosc442.halls7800.engine.Difficulty;
 import edu.towson.cosc442.halls7800.engine.FloorContents;
@@ -19,11 +20,11 @@ import edu.towson.cosc442.halls7800.world.Position;
 import edu.towson.cosc442.halls7800.world.Room;
 import edu.towson.cosc442.halls7800.world.Terrain;
 import edu.towson.cosc442.halls7800.world.Zone;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class DungeonGeneratorTest {
@@ -40,6 +41,23 @@ class DungeonGeneratorTest {
         assertEquals(AsciiRenderer.render(first, null, false), AsciiRenderer.render(second, null, false));
     }
 
+    @Test
+    void aRejectedAttemptUsesTheFallbackWhenTheBudgetRunsOut() {
+        DungeonGenerator generator = new DungeonGenerator();
+        FloorValidator validator = new FloorValidator();
+        int depth = 3;
+        long layoutSeed = 57L;
+
+        Floor fallback = generator.generate(depth, layoutSeed, true, 1);
+        assertTrue(generator.lastUsedFallback());
+        assertEquals(1, generator.lastAttempts());
+        assertEquals(List.of(), validator.validate(fallback, true));
+
+        generator.generate(depth, layoutSeed, true);
+        assertFalse(generator.lastUsedFallback());
+        assertTrue(generator.lastAttempts() > 1);
+    }
+
     @ParameterizedTest
     @EnumSource(Difficulty.class)
     void seededFloorsKeepProgressionReachable(Difficulty difficulty) {
@@ -48,6 +66,9 @@ class DungeonGeneratorTest {
             for (int depth = 1; depth <= 9; depth++) {
                 Floor floor = source.createFloor(depth);
                 String context = difficulty + ", seed " + seed + ", depth " + depth;
+                Floor versionFour = new ProceduralFloorSource(seed, difficulty, ActionRules.VERSION_4).createFloor(depth);
+                assertEquals(AsciiRenderer.render(versionFour, null, false), AsciiRenderer.render(floor, null, false),
+                        context);
                 Set<Position> reachable = assertReachableExit(floor, context);
                 assertProgressionItemsAndGuardian(floor, source.populate(floor), reachable, context);
             }
@@ -56,32 +77,47 @@ class DungeonGeneratorTest {
 
     @ParameterizedTest
     @EnumSource(names = {"UNDERCROFT", "CLOCKWORK_STACKS", "EMBER_VAULTS"})
-    void fallbackKeepsBothRoomsAndProgressionReachable(Zone zone) throws ReflectiveOperationException {
-        int depth = zone.lastDepth();
-        String context = zone + " fallback";
-        Floor floor = fallback(depth, zone, true);
-        Set<Position> reachable = assertReachableExit(floor, context);
+    void fallbackMeetsTheFloorValidatorAndKeepsProgressionReachable(Zone zone) {
+        DungeonGenerator generator = new DungeonGenerator();
+        FloorValidator validator = new FloorValidator();
+        ProceduralFloorSource source = new ProceduralFloorSource(62);
+        for (int depth = zone.firstDepth(); depth <= zone.lastDepth(); depth++) {
+            String context = zone + " fallback at depth " + depth;
+            Floor floor = generator.generate(depth, 62L, true, 0);
+            assertTrue(generator.lastUsedFallback(), context);
+            assertEquals(0, generator.lastAttempts(), context);
+            assertEquals(List.of(), validator.validate(floor, true), context);
+            assertTrue(floor.rooms().size() >= DungeonGenerator.MIN_ROOMS, context);
+            Set<Position> reachable = assertReachableExit(floor, context);
 
-        assertFallbackLayout(floor, reachable);
-        assertProgressionItemsAndGuardian(floor, new ProceduralFloorSource(62).populate(floor), reachable, context);
+            assertFallbackLayout(floor, reachable);
+            assertProgressionItemsAndGuardian(floor, source.populate(floor), reachable, context);
+        }
     }
 
-    @Test
-    void fallbackCanOmitTheDownStaircase() throws ReflectiveOperationException {
-        Floor floor = fallback(1, Zone.UNDERCROFT, false);
+    @ParameterizedTest
+    @EnumSource(names = {"UNDERCROFT", "CLOCKWORK_STACKS", "EMBER_VAULTS"})
+    void fallbackCanOmitTheDownStaircase(Zone zone) {
+        Floor floor = new DungeonGenerator().generate(zone.firstDepth(), 62L, false, 0);
 
         assertNotNull(floor.entrance());
         assertEquals(Terrain.STAIRS_UP, floor.terrainAt(floor.entrance()));
         assertNull(floor.exit());
         assertTrue(floor.positionsOf(Terrain.STAIRS_DOWN).isEmpty());
+        assertEquals(List.of(), new FloorValidator().validate(floor, false));
         assertFallbackLayout(floor, Pathfinder.reachableFrom(floor, floor.entrance(), true));
     }
 
-    private static Floor fallback(int depth, Zone zone, boolean needsExit) throws ReflectiveOperationException {
-        // Invoke the fallback directly because a seed that exhausts all retries could stop doing so.
-        Method fallback = DungeonGenerator.class.getDeclaredMethod("fallback", int.class, Zone.class, boolean.class);
-        fallback.setAccessible(true);
-        return (Floor) fallback.invoke(null, depth, zone, needsExit);
+    @ParameterizedTest
+    @CsvSource({"UNDERCROFT,149,47,24", "CLOCKWORK_STACKS,161,55,28", "EMBER_VAULTS,173,63,32"})
+    void legacyFallbackKeepsItsOriginalRoomSizeAndStairs(Zone zone, int openTiles, int exitX, int exitY) {
+        Floor floor = new DungeonGenerator(ActionRules.VERSION_4).generate(zone.lastDepth(), 62L, true, 0);
+
+        assertEquals(2, floor.rooms().size());
+        assertEquals(openTiles, floor.openTileCount());
+        assertEquals(new Position(6, 5), floor.entrance());
+        assertEquals(new Position(exitX, exitY), floor.exit());
+        assertFallbackLayout(floor, assertReachableExit(floor, zone + " legacy fallback"));
     }
 
     private static void assertFallbackLayout(Floor floor, Set<Position> reachable) {

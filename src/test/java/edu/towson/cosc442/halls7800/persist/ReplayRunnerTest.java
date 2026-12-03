@@ -26,6 +26,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ReplayRunnerTest {
@@ -110,9 +111,10 @@ class ReplayRunnerTest {
         assertEquals(List.of(droppedItem), restored.itemsAt(entrance).stream().map(restored::describe).toList());
     }
 
-    @Test
-    void continueRestoresShrineChargesAndIdentificationUsingTheSavedRules() {
-        GameSession original = GameFactory.newGame(115L, "Ada", Difficulty.FRESHMAN);
+    @ParameterizedTest
+    @EnumSource(names = {"VERSION_4", "CURRENT"})
+    void continueRestoresShrineChargesAndIdentificationUsingTheSavedRules(ActionRules rules) {
+        GameSession original = GameFactory.newGame(115L, "Ada", Difficulty.FRESHMAN, rules);
         enterDungeon(original);
         move(original, Direction.EAST, 1);
         move(original, Direction.SOUTH_EAST, 1);
@@ -136,7 +138,7 @@ class ReplayRunnerTest {
         assertTrue(Examiner.describe(original, altar).contains("2 charges remaining"));
 
         GameSession restored = saveAndContinue(original);
-        assertEquals(4, RunRecord.of(restored).version());
+        assertEquals(rules, restored.actionRules());
         assertEquals(RunRecord.of(original), RunRecord.of(restored));
         assertEquals(original.turn(), restored.turn());
         assertEquals(original.player().position(), restored.player().position());
